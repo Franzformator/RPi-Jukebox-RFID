@@ -1,10 +1,15 @@
 # Kopieren nach group_vars/all.yml und anpassen. NICHT mit echten Keys committen!
 
 # --- Netzwerk / Firewall (Anti-Exfiltration) ---
-lan_cidr: "192.168.40.0/24"     # CIDR des 'ai'-VLAN
-wireguard_cidr: "10.6.0.0/24"   # WireGuard-Subnetz (Fernwartung)
-dns_server: "192.168.40.1"      # lokaler Resolver (einziges erlaubtes DNS-Ziel)
-bind_addr: "192.168.40.10"      # IP, an die Caddy bindet
+# Einfacher Default: dein bestehendes (flaches) Heimnetz. Ein eigenes VLAN ist OPTIONAL
+# (Defense-in-Depth) – siehe docs/unifi-network-setup.md.
+lan_cidr: "192.168.1.0/24"      # CIDR deines Netzes (oder optionalen 'ai'-VLANs)
+dns_server: "192.168.1.1"       # lokaler Resolver (einziges erlaubtes DNS-Ziel)
+bind_addr: "192.168.1.10"       # feste IP des Pi, an die Caddy bindet
+
+# WireGuard nur nötig, wenn du den Pi von AUSSERHALB des Hauses verwalten willst.
+# Leer lassen für rein lokale Administration vom Mac (Standard).
+wireguard_cidr: ""              # z.B. "10.6.0.0/24" nur bei Fern-Zugriff
 
 # Egress-Wartungsmodus: false = Internet gesperrt (Normalzustand).
 # Wird durch maintenance.yml temporär auf true gesetzt.

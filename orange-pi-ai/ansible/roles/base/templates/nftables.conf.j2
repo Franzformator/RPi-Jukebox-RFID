@@ -12,14 +12,13 @@ flush ruleset
 
 table inet filter {
 
-    # Erlaubte „lokale" Netze (kein Internet)
+    # Erlaubte „lokale" Netze (kein Internet). RFC1918 deckt LAN *und* ein optionales
+    # WireGuard-Subnetz bereits ab – daher keine Extra-Variablen nötig.
     set local_nets {
         type ipv4_addr
         flags interval
         elements = {
             127.0.0.0/8,
-            {{ lan_cidr }},
-            {{ wireguard_cidr }},
             10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
         }
     }

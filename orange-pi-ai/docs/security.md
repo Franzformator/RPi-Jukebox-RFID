@@ -15,6 +15,18 @@ guter Nutzbarkeit und Performance der lokalen KI.
 | T6 | Brute-Force/SSH-Angriffe | Key-only SSH, `fail2ban`, kein Root-Login |
 | T7 | Datenleck über die Websites | Server-seitige Aufrufe, PII-Minimierung vor der Anfrage |
 
+## Was ist Pflicht, was Kür?
+
+| Kontrolle | Status | Zweck |
+|---|---|---|
+| **nftables Egress-default-deny (Host)** | **Pflicht** | verhindert, dass der Pi nach außen funkt – der eigentliche Schutz gegen Datenabfluss |
+| API-Key-Auth + TLS (Caddy) | **Pflicht** | nur autorisierte Clients, keine Klartext-Keys |
+| SSH-Härtung + fail2ban | **Pflicht** | Zugriffsschutz |
+| **Eigenes VLAN** | optional | Blast-Radius eingrenzen, falls ein Container kompromittiert wird |
+| **WireGuard** | optional | nur für Administration von **außerhalb** des Hauses |
+
+> Kurz: Der **Egress-Block** trägt den Datenschutz. VLAN und WireGuard sind Defense-in-Depth-Kür.
+
 ## Kernkontrolle: Egress default-deny (Anti-Exfiltration)
 
 Das ist der wichtigste Baustein. Der Pi ist standardmäßig **stumm nach außen**.
@@ -53,13 +65,16 @@ selbst das Wartungsfenster ohne echtes Internet möglich.
 - Ollama und Monitoring sind **nicht** öffentlich exponiert (nur intern hinter Caddy bzw.
   an `127.0.0.1`/VLAN gebunden).
 
-## Fernwartung ohne Cloud-Abhängigkeit
+## Administration
 
-- **WireGuard** (im UniFi-Gateway integriert) für Mac → Pi.
-- **Kein** Port-Forwarding auf den Pi, **kein** Drittanbieter-Coordinator.
-- Hinweis zu Tailscale: bequem, aber der Koordinationsserver ist Cloud. Wenn strikte
-  „nichts verlässt das Haus"-Politik gilt, ist **plain WireGuard / UniFi-VPN** die saubere Wahl
-  (oder selbst-gehostetes Headscale).
+**Standard (rein lokal):** Verwaltung vom Mac per **SSH über das LAN**. Kein VPN nötig,
+solange du im selben Netz bist. Das ist der empfohlene, schlanke Default.
+
+**Optional – Zugriff von außerhalb des Hauses:** Erst dann ist ein VPN sinnvoll. Dann
+**WireGuard** (im UniFi-Gateway integriert), **kein** Port-Forwarding auf den Pi, **kein**
+Drittanbieter-Coordinator. Tailscale ist bequemer, sein Koordinationsserver liegt aber in der
+Cloud; für strikte „nichts verlässt das Haus"-Politik ist plain WireGuard/UniFi-VPN sauberer.
+Aktivierung: `wireguard_cidr` in `all.yml` setzen.
 
 ## Host-Härtung (Rolle `base`)
 

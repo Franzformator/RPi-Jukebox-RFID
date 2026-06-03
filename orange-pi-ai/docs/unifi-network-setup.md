@@ -18,7 +18,13 @@
 ./scripts/discover-orangepi.sh           # arp + nmap-Sweep, hebt verdächtige Geräte hervor
 ```
 
-## 2. Eigenes VLAN „ai" anlegen (Isolation)
+> **VLAN und WireGuard sind optional.** Für ein flaches Heimnetz mit Administration vom Mac
+> im selben LAN brauchst du **weder** ein VLAN **noch** WireGuard. Der wesentliche Schutz
+> (Host-`nftables`-Egress-Sperre) wirkt auch ohne. Die folgenden Abschnitte 2 und 4 sind
+> Defense-in-Depth-Kür – Abschnitt 3 (Egress) kann auch als reine Pro-Gerät-Firewallregel
+> auf die Pi-IP umgesetzt werden.
+
+## 2. (Optional) Eigenes VLAN „ai" anlegen (Isolation)
 
 UniFi Network → **Settings → Networks → Create New**:
 - Name: `ai`
@@ -50,7 +56,7 @@ UniFi Network → **Settings → Firewall & Security → Create Rule** (bzw. *Fi
 > Ergebnis: Der Pi kann **nicht** ins Internet, ist aber aus dem Management-Netz und für die
 > Website-Backends erreichbar.
 
-## 4. WireGuard für Fernwartung
+## 4. (Optional) WireGuard – nur für Zugriff von außerhalb des Hauses
 
 UniFi Network → **Settings → VPN → VPN Server → WireGuard**:
 1. WireGuard-Server aktivieren, Subnetz z.B. `10.6.0.0/24`.

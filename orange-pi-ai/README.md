@@ -24,7 +24,7 @@ Das Ganze ist so gebaut, dass **Claude (Claude Code auf dem Mac)** Aufgaben übe
 | Reverse Proxy | **Caddy** | TLS im LAN, ein einziger abgesicherter Eingang |
 | Orchestrierung | **MCP-Server** (auf dem Mac) | Claude delegiert Aufgaben → Token-Ersparnis |
 | Bereitstellung | **Ansible** (vom Mac) | Fernkonfiguration, Härtung, Updates, Modell-Pflege |
-| Netzwerk | **UniFi**: eigenes VLAN + Egress-Firewall + WireGuard | Datenabfluss verhindern, sichere Fernwartung |
+| Netzwerk | Host-`nftables`-Egress-Sperre (Pflicht); UniFi-VLAN + WireGuard (optional) | Datenabfluss verhindern; optionale Isolation/Fernwartung |
 
 ## Schnellstart (vom Mac aus)
 
@@ -58,8 +58,10 @@ cat claude-code/mcp-config.example.json   # ins ~/.claude einbinden
 1. **Egress default-deny** — der Pi darf von sich aus *nicht* ins Internet. Erlaubt sind nur
    LAN + lokaler DNS + VPN. Modell-/Paket-Downloads laufen nur in einem bewussten
    **Wartungsfenster** (`make maintenance-open` / `make maintenance-lock`).
-2. **Zwei Ebenen**: Host-Firewall (`nftables`) *und* UniFi-VLAN-Firewall — Defense in Depth.
-3. **Kein Cloud-Coordinator**: Fernwartung über **WireGuard** (UniFi-eigen), nicht über Dritt-Clouds.
+2. **Host-Firewall (`nftables`)** ist der eigentliche Schutz. Ein UniFi-VLAN ist *optionale*
+   Defense-in-Depth, kein Muss.
+3. **Administration lokal per SSH** vom Mac. WireGuard nur *optional*, falls du den Pi von
+   außerhalb des Hauses verwalten willst (kein Dritt-Cloud-Coordinator).
 4. **Audit-Log** im Gateway: jede an die KI gesendete Anfrage ist nachvollziehbar.
 5. **Inferenz ist offline** — sind die Modelle einmal lokal, fließen Inhalte nie nach außen.
 
