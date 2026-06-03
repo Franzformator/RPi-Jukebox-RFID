@@ -1,0 +1,81 @@
+#!/usr/sbin/nft -f
+# {{ ansible_managed | default('verwaltet von Ansible – NICHT manuell editieren') }}
+#
+# Egress-default-deny: Der Orange Pi darf von sich aus NICHT ins Internet.
+# Erlaubt sind nur Loopback, etablierte Verbindungen, LAN/VLAN, WireGuard und lokaler DNS.
+# Im Wartungsmodus (egress_maintenance=true) wird Egress temporär komplett geöffnet.
+#
+# Deckt sowohl Host-Verkehr (output) als auch Container-Verkehr (forward) ab.
+# Zusätzlich/autoritativ greift die UniFi-VLAN-Firewall (Defense in Depth).
+
+flush ruleset
+
+table inet filter {
+
+    # Erlaubte „lokale" Netze (kein Internet)
+    set local_nets {
+        type ipv4_addr
+        flags interval
+        elements = {
+            127.0.0.0/8,
+            {{ lan_cidr }},
+            {{ wireguard_cidr }},
+            10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
+        }
+    }
+
+    chain inbound {
+        type filter hook input priority filter; policy drop;
+        ct state established,related accept
+        iif "lo" accept
+        ct state invalid drop
+
+        # ICMP (Diagnose im LAN)
+        ip protocol icmp accept
+
+        # SSH und HTTPS (Gateway via Caddy) nur aus lokalen Netzen
+        ip saddr @local_nets tcp dport { {{ ssh_port }}, 443 } accept
+
+        # WireGuard-Handshake (falls Pi selbst Endpoint ist) – meist am UniFi-GW, daher optional
+        # udp dport 51820 accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        ct state established,related accept
+        ct state invalid drop
+{% if egress_maintenance | default(false) | bool %}
+        # WARTUNGSMODUS: Container-Egress offen (Modelle/Pakete ziehen)
+        accept
+{% else %}
+        # Normalbetrieb: Container dürfen nur in lokale Netze + DNS zum lokalen Resolver
+        ip daddr @local_nets accept
+        ip daddr {{ dns_server }} udp dport 53 accept
+        ip daddr {{ dns_server }} tcp dport 53 accept
+        # Rest (Internet) wird geloggt und verworfen
+        log prefix "EGRESS-DROP-FWD " drop
+{% endif %}
+    }
+
+    chain outbound {
+        type filter hook output priority filter; policy drop;
+        oif "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+
+        # DNS nur zum lokalen Resolver
+        ip daddr {{ dns_server }} udp dport 53 accept
+        ip daddr {{ dns_server }} tcp dport 53 accept
+
+        # Verkehr in lokale Netze erlaubt
+        ip daddr @local_nets accept
+
+{% if egress_maintenance | default(false) | bool %}
+        # WARTUNGSMODUS: Host-Egress offen (apt/ollama). Nach Wartung wieder schließen!
+        accept
+{% else %}
+        # Normalbetrieb: jeglicher Internet-Egress wird geloggt und verworfen
+        log prefix "EGRESS-DROP-OUT " drop
+{% endif %}
+    }
+}

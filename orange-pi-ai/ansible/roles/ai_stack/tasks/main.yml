@@ -1,0 +1,54 @@
+---
+# Rollt den KI-Stack (Ollama + Gateway + Caddy) auf den Pi aus.
+
+- name: Zielverzeichnis anlegen
+  ansible.builtin.file:
+    path: "{{ deploy_dir }}"
+    state: directory
+    mode: "0750"
+    owner: "{{ ansible_user }}"
+
+- name: Stack-Dateien synchronisieren
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../stack/"
+    dest: "{{ deploy_dir }}/stack/"
+    delete: true
+    rsync_opts:
+      - "--exclude=.env"
+
+- name: .env aus Variablen erzeugen
+  ansible.builtin.copy:
+    dest: "{{ deploy_dir }}/stack/.env"
+    mode: "0600"
+    owner: "{{ ansible_user }}"
+    content: |
+      BIND_ADDR={{ bind_addr }}
+      API_KEYS={{ api_keys }}
+      TEXT_MODEL={{ text_model }}
+      VISION_MODEL={{ vision_model }}
+      AUDIT_STORE_INPUT={{ audit_store_input | lower }}
+      JOB_TIMEOUT_S={{ job_timeout_s }}
+
+- name: Stack bauen & starten
+  ansible.builtin.command:
+    cmd: docker compose up -d --build
+    chdir: "{{ deploy_dir }}/stack"
+  register: compose_up
+  changed_when: "'Started' in compose_up.stderr or 'Created' in compose_up.stderr"
+
+- name: Auf Gateway-Healthcheck warten
+  ansible.builtin.uri:
+    url: "https://{{ bind_addr }}/healthz"
+    validate_certs: false
+    status_code: 200
+  register: health
+  retries: 20
+  delay: 6
+  until: health.status == 200
+  failed_when: false
+
+- name: Hinweis Modelle
+  ansible.builtin.debug:
+    msg: >
+      Stack läuft. Modelle noch ziehen (im Wartungsfenster):
+      make maintenance-open && make pull-models && make maintenance-lock

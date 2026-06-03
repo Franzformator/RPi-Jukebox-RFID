@@ -1,0 +1,34 @@
+# Kopieren nach group_vars/all.yml und anpassen. NICHT mit echten Keys committen!
+
+# --- Netzwerk / Firewall (Anti-Exfiltration) ---
+lan_cidr: "192.168.40.0/24"     # CIDR des 'ai'-VLAN
+wireguard_cidr: "10.6.0.0/24"   # WireGuard-Subnetz (Fernwartung)
+dns_server: "192.168.40.1"      # lokaler Resolver (einziges erlaubtes DNS-Ziel)
+bind_addr: "192.168.40.10"      # IP, an die Caddy bindet
+
+# Egress-Wartungsmodus: false = Internet gesperrt (Normalzustand).
+# Wird durch maintenance.yml temporär auf true gesetzt.
+egress_maintenance: false
+
+# Während des Wartungsfensters erlaubte Egress-Ziele (DNS-Namen, per Doku/Toggle).
+# (Modell-/Paketquellen). Im Normalbetrieb irrelevant, da Egress komplett zu.
+
+# --- KI-Stack ---
+deploy_dir: "/opt/orange-pi-ai"
+text_model: "qwen2.5:7b"
+vision_model: "qwen2.5vl:7b"
+extra_models:
+  - "moondream"             # leichtes Vision-Modell
+  # - "nomic-embed-text"    # Embeddings für späteres RAG
+
+# API-Keys (pro Client). In der Praxis via Ansible-Vault verschlüsseln!
+#   ansible-vault encrypt_string 'name:secret,...' --name 'api_keys'
+api_keys: "mac-mcp:CHANGE_ME_1,nutrition-web:CHANGE_ME_2,homelab-web:CHANGE_ME_3"
+
+audit_store_input: false
+job_timeout_s: 1800
+
+# --- Härtung ---
+ssh_port: 22
+unattended_upgrades: true
+fail2ban: true

@@ -1,0 +1,15 @@
+{
+  "//": "Beispiel-Eintrag für ~/.claude/settings.json (oder projektlokal .mcp.json).",
+  "//2": "Pfade/Adressen/Key anpassen. Danach Claude Code neu starten.",
+  "mcpServers": {
+    "op-ai": {
+      "command": "python",
+      "args": ["/ABSOLUTER/PFAD/zu/orange-pi-ai/mcp-server/server.py"],
+      "env": {
+        "OP_GATEWAY_URL": "https://192.168.40.10",
+        "OP_API_KEY": "DEIN_MAC_MCP_KEY",
+        "OP_CA_BUNDLE": "/Users/dein-user/orangepi-root-ca.crt"
+      }
+    }
+  }
+}

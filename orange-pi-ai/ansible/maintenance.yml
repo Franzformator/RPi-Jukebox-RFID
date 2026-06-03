@@ -1,0 +1,40 @@
+---
+# Wartungs-Playbook: Egress kontrolliert öffnen/schließen, Updates, Modelle ziehen.
+#
+#   make maintenance-open   ->  ansible-playbook maintenance.yml -e egress_maintenance=true  --tags egress
+#   make update             ->  ansible-playbook maintenance.yml --tags os-update
+#   make pull-models        ->  ansible-playbook maintenance.yml --tags models
+#   make maintenance-lock   ->  ansible-playbook maintenance.yml -e egress_maintenance=false --tags egress
+#
+# Empfohlener Ablauf: open -> update/pull -> lock.
+- name: Orange Pi — Wartung
+  hosts: orangepi
+  gather_facts: true
+  tasks:
+    - name: Egress-Firewall neu schreiben (open/lock je nach egress_maintenance)
+      ansible.builtin.template:
+        src: ../roles/base/templates/nftables.conf.j2
+        dest: /etc/nftables.conf
+        mode: "0644"
+      become: true
+      notify: reload nftables
+      tags: [egress]
+
+    - name: OS-Sicherheitsupdates
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+      become: true
+      tags: [os-update, never]
+
+    - name: Modelle ziehen (Ollama)
+      ansible.builtin.command:
+        cmd: "docker exec ollama ollama pull {{ item }}"
+      loop: "{{ [text_model, vision_model] + (extra_models | default([])) }}"
+      changed_when: true
+      tags: [models, never]
+
+  handlers:
+    - name: reload nftables
+      ansible.builtin.command: nft -f /etc/nftables.conf
+      become: true

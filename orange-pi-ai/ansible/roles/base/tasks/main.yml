@@ -1,0 +1,68 @@
+---
+# Basis-Härtung des Orange Pi.
+
+- name: System-Pakete aktualisieren (Cache)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Härtungs-/Basis-Pakete installieren
+  ansible.builtin.apt:
+    name:
+      - nftables
+      - fail2ban
+      - unattended-upgrades
+      - ca-certificates
+      - curl
+    state: present
+
+# --- SSH-Härtung ---
+- name: SSH absichern (key-only, kein Root-Login)
+  ansible.builtin.template:
+    src: sshd_hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    mode: "0644"
+    validate: "sshd -t -f %s"
+  notify: restart ssh
+
+# --- fail2ban ---
+- name: fail2ban-Jail für SSH
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    mode: "0644"
+  when: fail2ban | bool
+  notify: restart fail2ban
+
+# --- unattended-upgrades ---
+- name: Automatische Sicherheitsupdates aktivieren
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  when: unattended_upgrades | bool
+
+# --- nftables Egress-Sperre (Kernschutz gegen Datenabfluss) ---
+- name: nftables-Regelwerk schreiben (Egress default-deny)
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+  notify: reload nftables
+
+- name: nftables aktivieren
+  ansible.builtin.systemd:
+    name: nftables
+    enabled: true
+    state: started
+
+- name: Dienste aktivieren
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - fail2ban
+    - ssh

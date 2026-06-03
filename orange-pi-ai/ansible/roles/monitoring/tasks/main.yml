@@ -1,0 +1,32 @@
+---
+# Leichtgewichtiges, rein lokales Monitoring (kein Cloud-Export).
+
+- name: Glances installieren (System-Übersicht)
+  ansible.builtin.apt:
+    name: glances
+    state: present
+  failed_when: false
+
+- name: Glances als lokalen Webdienst (nur an LAN gebunden)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/glances-web.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Glances Web (LAN only)
+      After=network-online.target
+      [Service]
+      ExecStart=/usr/bin/glances -w --bind {{ bind_addr }} --disable-plugin cloud
+      Restart=on-failure
+      User={{ ansible_user }}
+      [Install]
+      WantedBy=multi-user.target
+  notify: reload systemd
+
+- name: Glances-Web aktivieren
+  ansible.builtin.systemd:
+    name: glances-web
+    enabled: true
+    state: started
+    daemon_reload: true
+  failed_when: false

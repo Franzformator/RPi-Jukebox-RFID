@@ -1,0 +1,44 @@
+---
+# Docker Engine + Compose-Plugin (arm64). Installation erfordert kurzzeitig Egress
+# -> im Wartungsfenster ausführen (make maintenance-open) oder Pi bei Erst-Setup
+#    noch mit offenem Egress provisionieren, danach sperren.
+
+- name: Docker über offizielles Convenience-Skript installieren
+  ansible.builtin.shell: |
+    set -e
+    if ! command -v docker >/dev/null 2>&1; then
+      curl -fsSL https://get.docker.com | sh
+    fi
+  args:
+    creates: /usr/bin/docker
+
+- name: Compose-Plugin sicherstellen
+  ansible.builtin.apt:
+    name: docker-compose-plugin
+    state: present
+  failed_when: false   # falls bereits durch get.docker.com installiert
+
+- name: Admin-User zur docker-Gruppe
+  ansible.builtin.user:
+    name: "{{ ansible_user }}"
+    groups: docker
+    append: true
+
+- name: Docker-Daemon härten (live-restore, no userland-proxy)
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+    content: |
+      {
+        "live-restore": true,
+        "userland-proxy": false,
+        "log-driver": "json-file",
+        "log-opts": {"max-size": "10m", "max-file": "3"}
+      }
+  notify: restart docker
+
+- name: Docker aktivieren
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started

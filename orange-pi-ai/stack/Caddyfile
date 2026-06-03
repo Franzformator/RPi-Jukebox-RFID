@@ -1,0 +1,27 @@
+# Caddy terminiert TLS im LAN und ist der einzige Eingang zum Gateway.
+# Interne TLS-CA von Caddy (self-signed). Root-Zertifikat auf dem Mac vertrauen:
+#   /data/caddy/pki/authorities/local/root.crt  -> in den Schlüsselbund importieren.
+
+{
+	# Keine Admin-API nach außen
+	admin off
+	# Interne CA für LAN-TLS
+	auto_https disable_redirects
+}
+
+# Auf allen Adressen lauschen, TLS via interner CA. Hostname ggf. an Pi anpassen.
+:443 {
+	tls internal
+
+	# Sicherheits-Header
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+	}
+
+	reverse_proxy gateway:8080 {
+		health_uri /healthz
+		health_interval 30s
+	}
+}

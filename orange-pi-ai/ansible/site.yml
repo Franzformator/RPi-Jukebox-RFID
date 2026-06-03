@@ -1,0 +1,11 @@
+---
+# Hauptplaybook: komplette Bereitstellung des Orange-Pi-KI-Knotens.
+# Aufruf (vom Mac):  ansible-playbook site.yml   (oder: make deploy)
+- name: Orange Pi 5 — lokaler KI-Knoten
+  hosts: orangepi
+  gather_facts: true
+  roles:
+    - base        # Härtung: SSH, fail2ban, unattended-upgrades, nftables-Egress-Sperre
+    - docker      # Docker + Compose-Plugin
+    - ai_stack    # KI-Stack (Ollama, Gateway, Caddy) ausrollen
+    - monitoring  # lokales Monitoring (Glances)

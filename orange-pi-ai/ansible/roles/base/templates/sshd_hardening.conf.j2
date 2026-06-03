@@ -1,0 +1,12 @@
+# {{ ansible_managed | default('verwaltet von Ansible') }}
+Port {{ ssh_port }}
+PermitRootLogin no
+PasswordAuthentication no
+ChallengeResponseAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+X11Forwarding no
+MaxAuthTries 3
+ClientAliveInterval 300
+ClientAliveCountMax 2
+AllowTcpForwarding yes
